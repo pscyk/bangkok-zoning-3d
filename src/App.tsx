@@ -29,40 +29,6 @@ import {
 import type { SceneLayerVisibility } from './map/threeEnvelope';
 
 const MAX_HISTORY = 50;
-const NARROW_LAYOUT = '(max-width: 760px)';
-
-function PanelDrawer({ side, compact, onDismiss, children }: {
-  side: 'left' | 'right';
-  compact: boolean;
-  onDismiss: () => void;
-  children: React.ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    dialog.showModal();
-    return () => dialog.close();
-  }, [compact]);
-
-  if (!compact) return <>{children}</>;
-  const name = side === 'left' ? 'Inputs' : 'Analysis';
-  return (
-    <dialog
-      ref={ref}
-      className={`panel-drawer drawer-${side}`}
-      aria-label={name}
-      onCancel={(event) => { event.preventDefault(); onDismiss(); }}
-      onClick={(event) => { if (event.target === event.currentTarget) onDismiss(); }}
-    >
-      <header className="drawer-header">
-        <strong>{name}</strong>
-        <button type="button" className="icon-btn" onClick={onDismiss}>Close</button>
-      </header>
-      {children}
-    </dialog>
-  );
-}
 
 function applyAutoRoadIfEnabled(p: PlotInput): PlotInput {
   if (p.roadAutoDetected === false) return p;
@@ -90,21 +56,8 @@ export const App: React.FC = () => {
     useState<ViewportDisplayMode>('max-yield');
   const [mode, setMode] = useState<InteractionMode>('orbit');
   const [flyToSignal, setFlyToSignal] = useState<number>(0);
-  const [compact, setCompact] = useState(() => window.matchMedia(NARROW_LAYOUT).matches);
-  const [drawer, setDrawer] = useState<'left' | 'right' | null>(null);
-  const [desktopLeftOpen, setDesktopLeftOpen] = useState(true);
-  const [desktopRightOpen, setDesktopRightOpen] = useState(true);
-  const leftPanelOpen = compact ? drawer === 'left' : desktopLeftOpen;
-  const rightPanelOpen = compact ? drawer === 'right' : desktopRightOpen;
-  const dismissDrawer = useCallback(() => setDrawer(null), []);
-
-  useEffect(() => {
-    const query = window.matchMedia(NARROW_LAYOUT);
-    const update = () => { setCompact(query.matches); setDrawer(null); };
-    update();
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
+  const [leftPanelOpen, setLeftPanelOpen] = useState(true);
+  const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [clearExistingBuildings, setClearExistingBuildings] =
     useState<boolean>(true);
   const [visibility, setVisibility] = useState<SceneLayerVisibility>({
@@ -584,22 +537,18 @@ export const App: React.FC = () => {
   }, []);
 
   const handleToggleLeftPanel = useCallback(() => {
-    if (compact) setDrawer('left');
-    else setDesktopLeftOpen((v) => !v);
-  }, [compact]);
+    setLeftPanelOpen((v) => !v);
+  }, []);
 
   const handleToggleRightPanel = useCallback(() => {
-    if (compact) setDrawer('right');
-    else setDesktopRightOpen((v) => !v);
-  }, [compact]);
+    setRightPanelOpen((v) => !v);
+  }, []);
 
   const handleStartDrawPlot = useCallback(() => {
-    setDrawer(null);
     setMode((m) => (m === 'draw' ? 'orbit' : 'draw'));
   }, []);
 
   const handleTogglePickRoad = useCallback(() => {
-    setDrawer(null);
     setMode((m) => (m === 'pick-road' ? 'orbit' : 'pick-road'));
   }, []);
 
@@ -624,30 +573,28 @@ export const App: React.FC = () => {
       />
       <main className="workspace">
         {leftPanelOpen && (
-          <PanelDrawer side="left" compact={compact} onDismiss={dismissDrawer}>
-            <ControlPanel
-              myPlots={myPlots}
-              activePlot={plot}
-              roadDetection={roadDetection}
-              visibility={visibility}
-              clearExistingBuildings={clearExistingBuildings}
-              isDrawing={mode === 'draw'}
-              isPickingRoad={mode === 'pick-road'}
-              onSelectPlot={handleSelectPlot}
-              onDeleteCustomPlot={handleDeleteCustomPlot}
-              onStartDrawPlot={handleStartDrawPlot}
-              onTogglePickRoad={handleTogglePickRoad}
-              onChangeBuildingType={handleChangeBuildingType}
-              onChangeStreetWidth={handleChangeStreetWidth}
-              onResetRoadAuto={handleResetRoadAuto}
-              onToggleFarBonus={handleToggleFarBonus}
-              onToggleSideOpenings={handleToggleSideOpenings}
-              onChangeTargetUnitArea={handleChangeTargetUnitArea}
-              onChangeParkingSystem={handleChangeParkingSystem}
-              onToggleVisibility={handleToggleVisibility}
-              onToggleClearSite={handleToggleClearSite}
-            />
-          </PanelDrawer>
+          <ControlPanel
+            myPlots={myPlots}
+            activePlot={plot}
+            roadDetection={roadDetection}
+            visibility={visibility}
+            clearExistingBuildings={clearExistingBuildings}
+            isDrawing={mode === 'draw'}
+            isPickingRoad={mode === 'pick-road'}
+            onSelectPlot={handleSelectPlot}
+            onDeleteCustomPlot={handleDeleteCustomPlot}
+            onStartDrawPlot={handleStartDrawPlot}
+            onTogglePickRoad={handleTogglePickRoad}
+            onChangeBuildingType={handleChangeBuildingType}
+            onChangeStreetWidth={handleChangeStreetWidth}
+            onResetRoadAuto={handleResetRoadAuto}
+            onToggleFarBonus={handleToggleFarBonus}
+            onToggleSideOpenings={handleToggleSideOpenings}
+            onChangeTargetUnitArea={handleChangeTargetUnitArea}
+            onChangeParkingSystem={handleChangeParkingSystem}
+            onToggleVisibility={handleToggleVisibility}
+            onToggleClearSite={handleToggleClearSite}
+          />
         )}
         <BangkokMap3D
           plot={plot}
@@ -672,19 +619,17 @@ export const App: React.FC = () => {
           layoutKey={`${leftPanelOpen ? 1 : 0}-${rightPanelOpen ? 1 : 0}`}
         />
         {rightPanelOpen && (
-          <PanelDrawer side="right" compact={compact} onDismiss={dismissDrawer}>
-            <InspectorPanel
-              plot={plot}
-              rules={rules}
-              envelope={envelope}
-              concepts={concepts}
-              selectedConceptId={selectedConceptId}
-              viewportDisplay={viewportDisplay}
-              selfIntersecting={selfIntersecting}
-              onSelectConcept={setSelectedConceptId}
-              onSelectViewportDisplay={handleSelectViewportDisplay}
-            />
-          </PanelDrawer>
+          <InspectorPanel
+            plot={plot}
+            rules={rules}
+            envelope={envelope}
+            concepts={concepts}
+            selectedConceptId={selectedConceptId}
+            viewportDisplay={viewportDisplay}
+            selfIntersecting={selfIntersecting}
+            onSelectConcept={setSelectedConceptId}
+            onSelectViewportDisplay={handleSelectViewportDisplay}
+          />
         )}
       </main>
     </div>
