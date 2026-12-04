@@ -1,7 +1,7 @@
 import { createServer, defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Ship the first plot as HTML so its map and analysis paint while React downloads.
+// Prerender the analysis and start fetching the live map in parallel with React.
 function prerenderStudio(): Plugin {
   return {
     name: 'prerender-studio',
@@ -17,7 +17,17 @@ function prerenderStudio(): Plugin {
         try {
           const { renderInitialSite } = await server.ssrLoadModule('/src/prerender.tsx');
           const rendered = html.replace('<div id="root"></div>', () => `<div id="root">${renderInitialSite()}</div>`);
-          return rendered.replace(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g, (tag, href) => {
+          const map = Object.values(context.bundle ?? {}).find(chunk =>
+            chunk.type === 'chunk' && chunk.facadeModuleId?.endsWith('/map/BangkokMap3D.tsx')
+          );
+          const entryScript = html.match(/<script[^>]*type="module"[^>]*src="([^"]+)"/)?.[1];
+          let page = rendered;
+          if (map && entryScript) {
+            const assets = entryScript.slice(0, entryScript.lastIndexOf('/') + 1);
+            const name = map.fileName.slice(map.fileName.lastIndexOf('/') + 1);
+            page = rendered.replace('</head>', `<link rel="modulepreload" crossorigin href="${assets}${name}"></head>`);
+          }
+          return page.replace(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g, (tag, href) => {
             const entry = Object.values(context.bundle ?? {}).find(asset =>
               asset.type === 'asset' && href.endsWith('/' + asset.fileName)
             );
