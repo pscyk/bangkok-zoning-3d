@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { generateConceptDesigns } from '../src/engine/concepts';
 import { computeLegalEnvelope } from '../src/engine/envelope';
+import { evaluatePlotPipeline } from '../src/engine/evaluatePlot';
+import initialSnapshot from '../src/engine/initialSnapshot.json';
 import { unionPolygonsNetArea } from '../src/engine/polygon';
 import { PRESET_PLOTS } from '../src/engine/presets';
 import { BTS_STATIONS, localToLngLat } from '../src/engine/projection';
@@ -361,5 +363,13 @@ describe('Bangkok Zone ย.9 Zoning & 3D Envelope Engine', () => {
       expect(skyCheck?.passed).toBe(true);
       expect(c.allPassed).toBe(true);
     }
+  });
+
+  it('matches every first-paint value to the live zoning engine', () => {
+    const live = evaluatePlotPipeline(PRESET_PLOTS[0]);
+    const rounded = JSON.parse(JSON.stringify(live, (_, value) =>
+      typeof value === 'number' ? Number(value.toFixed(4)) : value
+    ));
+    expect(initialSnapshot).toEqual(rounded);
   });
 });
