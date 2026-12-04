@@ -2,7 +2,16 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Clipper, FillRule, Path64, Paths64, Point64 } from 'clipper2-js';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import * as THREE from 'three';
+import {
+  Camera,
+  DirectionalLight,
+  Group,
+  HemisphereLight,
+  Matrix4,
+  Scene,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
 import { ensureCCW, polygonCentroid } from '../engine/polygon';
 import {
   BTS_STATIONS,
@@ -63,9 +72,9 @@ const TOP_VIEW_VERTICAL_FOV = 10;
 const CLIPPER_SCALE = 1000; // 1 mm precision
 
 // Pre-allocated scratch math objects for zero-GC WebGL render loop
-const SCRATCH_MODEL_MATRIX = new THREE.Matrix4();
-const SCRATCH_PROJ_MATRIX = new THREE.Matrix4();
-const SCRATCH_SCALE_VEC = new THREE.Vector3();
+const SCRATCH_MODEL_MATRIX = new Matrix4();
+const SCRATCH_PROJ_MATRIX = new Matrix4();
+const SCRATCH_SCALE_VEC = new Vector3();
 
 const DESIGN_SWATCH_COLORS: Record<ConceptId, { bg: string; border: string }> = {
   'max-yield': { bg: '#3b82f6', border: '#1d4ed8' },
@@ -522,19 +531,19 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
   );
 
   const threeStateRef = useRef<{
-    camera: THREE.Camera;
-    scene: THREE.Scene;
-    root: THREE.Group;
-    sitePadScene: THREE.Scene;
-    sitePadRoot: THREE.Group;
-    renderer: THREE.WebGLRenderer | null;
+    camera: Camera;
+    scene: Scene;
+    root: Group;
+    sitePadScene: Scene;
+    sitePadRoot: Group;
+    renderer: WebGLRenderer | null;
     origin: LngLat;
   }>({
-    camera: new THREE.Camera(),
-    scene: new THREE.Scene(),
-    root: new THREE.Group(),
-    sitePadScene: new THREE.Scene(),
-    sitePadRoot: new THREE.Group(),
+    camera: new Camera(),
+    scene: new Scene(),
+    root: new Group(),
+    sitePadScene: new Scene(),
+    sitePadRoot: new Group(),
     renderer: null,
     origin: envelope.origin,
   });
@@ -692,6 +701,7 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
       const raw = map.querySourceFeatures('openmaptiles', {
         sourceLayer: 'building',
       });
+      if (raw.length === 0) return;
 
       const sourceFeatures: RawBuildingFeature[] = [];
       let heightSum = 0;
@@ -935,6 +945,8 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
       bearing: -24,
       maxPitch: 78,
       attributionControl: false,
+      fadeDuration: 0,
+      maxTileCacheSize: 20,
       pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       canvasContextAttributes: { antialias: true },
     });
@@ -957,11 +969,11 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
     sitePadScene.clear();
 
     // True Z-up right-handed ENU architectural lighting
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.35);
+    const hemi = new HemisphereLight(0xffffff, 0x94a3b8, 1.35);
     hemi.position.set(0, 0, 1);
-    const sun = new THREE.DirectionalLight(0xfffbeb, 1.85);
+    const sun = new DirectionalLight(0xfffbeb, 1.85);
     sun.position.set(90, 70, 160);
-    const fill = new THREE.DirectionalLight(0xdbeafe, 0.75);
+    const fill = new DirectionalLight(0xdbeafe, 0.75);
     fill.position.set(-80, -60, 80);
     scene.add(hemi, sun, fill, root);
     sitePadScene.add(sitePadRoot);
@@ -971,7 +983,7 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
       gl: WebGLRenderingContext | WebGL2RenderingContext
     ) => {
       if (!threeStateRef.current.renderer) {
-        const renderer = new THREE.WebGLRenderer({
+        const renderer = new WebGLRenderer({
           canvas: m.getCanvas(),
           context: gl,
           antialias: true,
@@ -982,7 +994,7 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
     };
 
     const renderThreeScene = (
-      targetScene: THREE.Scene,
+      targetScene: Scene,
       matrixArr: number[]
     ) => {
       const state = threeStateRef.current;
@@ -1532,15 +1544,22 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
       }
       neighborSyncTimerRef.current = window.setTimeout(() => {
         neighborSyncTimerRef.current = null;
-        const m = mapRef.current;
-        if (!m || !styleReadyRef.current) return;
-        syncClearedNeighborBuildings(
-          m,
-          plotRef.current.coordinates,
-          envelopeRef.current.origin,
-          clearExistingRef.current,
-          selfIntersectingRef.current
-        );
+        const run = () => {
+          const m = mapRef.current;
+          if (!m || !styleReadyRef.current) return;
+          syncClearedNeighborBuildings(
+            m,
+            plotRef.current.coordinates,
+            envelopeRef.current.origin,
+            clearExistingRef.current,
+            selfIntersectingRef.current
+          );
+        };
+        if (typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(run, { timeout: 500 });
+        } else {
+          run();
+        }
       }, 220);
     };
 
