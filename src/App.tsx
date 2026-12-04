@@ -1,32 +1,33 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ControlPanel } from './components/ControlPanel';
 import { InspectorPanel } from './components/InspectorPanel';
 import { TopBar } from './components/TopBar';
-import { getResolvedFrontages } from './engine/buildingTypes';
-import { evaluatePlotPipeline, type PlotEvaluationResult } from './engine/evaluatePlot';
-import initialSnapshotRaw from './engine/initialSnapshot.json';
+import { generateConceptDesigns } from './engine/concepts';
+import { computeLegalEnvelope } from './engine/envelope';
+import { ensureCCW, hasSelfIntersection } from './engine/polygon';
 import { PRESET_PLOTS } from './engine/presets';
+import { BTS_THONG_LO, ringLngLatToLocal } from './engine/projection';
+import {
+  evaluateBangkokZoneY9Rules,
+  getResolvedFrontages,
+} from './engine/regulations';
 import { autoDetectRoadContext } from './engine/roadDetector';
 import type {
   BuildingTypeId,
   ConceptId,
+  EnvelopeResult,
   LngLat,
   ParkingSystemType,
   PlotInput,
+  ZoningRulesResult,
 } from './engine/types';
-import type {
-  InteractionMode,
-  ViewportDisplayMode,
+import {
+  BangkokMap3D,
+  type InteractionMode,
+  type ViewportDisplayMode,
 } from './map/BangkokMap3D';
 import type { SceneLayerVisibility } from './map/threeEnvelope';
 
-const INITIAL_SNAPSHOT = initialSnapshotRaw as unknown as PlotEvaluationResult;
 const MAX_HISTORY = 50;
 
 function applyAutoRoadIfEnabled(p: PlotInput): PlotInput {
@@ -65,39 +66,6 @@ export const App: React.FC = () => {
     showConcept: true,
     showSetbackLines: true,
   });
-
-  const [mapModule, setMapModule] = useState<typeof import('./map/BangkokMap3D') | null>(null);
-  const [mapAttempt, setMapAttempt] = useState(0);
-  const [mapError, setMapError] = useState('');
-  const [layoutReady, setLayoutReady] = useState(false);
-
-  useEffect(() => {
-    const compact = window.matchMedia('(max-width: 760px)');
-    const updatePanels = () => {
-      setLeftPanelOpen(!compact.matches);
-      setRightPanelOpen(!compact.matches);
-      setLayoutReady(true);
-    };
-    updatePanels();
-    compact.addEventListener('change', updatePanels);
-    return () => compact.removeEventListener('change', updatePanels);
-  }, []);
-
-  const handleMapUnavailable = useCallback(() => {
-    setMapModule(null);
-    setMode('orbit');
-    setMapError('The 3D map could not start. Check your connection and that WebGL is enabled.');
-  }, []);
-
-  useEffect(() => {
-    let mounted = true;
-    setMapError('');
-    void import('./map/BangkokMap3D').then(
-      (module) => { if (mounted) setMapModule(module); },
-      () => { if (mounted) handleMapUnavailable(); }
-    );
-    return () => { mounted = false; };
-  }, [mapAttempt, handleMapUnavailable]);
 
   const plotRef = useRef<PlotInput>(plot);
   plotRef.current = plot;
@@ -166,10 +134,92 @@ export const App: React.FC = () => {
   }, [handleUndo, handleRedo]);
 
   const { roadDetection, rules, envelope, concepts, selfIntersecting } =
-    useMemo<PlotEvaluationResult>(
-      () => plot === PRESET_PLOTS[0] ? INITIAL_SNAPSHOT : evaluatePlotPipeline(plot),
-      [plot]
-    );
+    useMemo(() => {
+      const origin = plot.coordinates[0] ?? BTS_THONG_LO;
+      const rawLocal = ringLngLatToLocal(plot.coordinates, origin);
+      const plotLocal = ensureCCW(rawLocal);
+      const si =
+        plot.coordinates.length < 3 || hasSelfIntersection(rawLocal);
+      const rd = autoDetectRoadContext(plot.coordinates);
+
+      if (si) {
+        // Bow-tie / self-intersecting boundary: a signed-area evaluation would be
+        // bogus (near-zero area, nonsense setbacks). Short-circuit with a clean
+        // placeholder so the right panel never shows wrong metrics.
+        const safeRules: ZoningRulesResult = {
+          zoneCode: 'ย.9',
+          zoneName: 'Zone ย.9 — Thonglor / Watthana (invalid boundary)',
+          plotAreaSqm: 0,
+          plotPerimeterM: 0,
+          roadFrontageM: 0,
+          nearestBtsName: 'BTS Thong Lo (E6)',
+          distanceToBtsM: 0,
+          minDistanceToBtsM: 0,
+          maxDistanceToBtsM: 0,
+          withinBts500m: false,
+          straddlesBts500m: false,
+          cornerWiderRoadRuleActive: false,
+          cornerSplayRequired: false,
+          baseFar: 0,
+          farBonusPct: 0,
+          effectiveFar: 0,
+          farMaxGfaSqm: 0,
+          effectiveMaxGfaSqm: 0,
+          gfaCapReason: null,
+          minOsrPctOfGfa: 0,
+          minOpenSpacePctOfPlot: 0,
+          maxGroundFootprintSqm: 0,
+          highRiseAllowed: false,
+          highRiseBlockReason: null,
+          extraLargeAllowed: false,
+          extraLargeBlockReason: null,
+          statutoryHeightCapM: null,
+          standardFrontSetbackM: 0,
+          setbackTiers: [],
+          parkingRuleText: '—',
+          advisories: [
+            'Boundary edges cross each other — untangle corners to compute valid land area and zoning rules.',
+          ],
+          citations: [],
+        };
+        const pausedEnvelope: EnvelopeResult = {
+          origin,
+          plotLocal,
+          groundBuildable: [],
+          midBuildable: [],
+          highRiseBuildable: [],
+          slices: [],
+          lowRiseSlices: [],
+          maxEnvelopeHeightM: 0,
+          farReferenceHeightM: 0,
+          maxEnvelopeVolumeM3: 0,
+          maxGroundEnvelopeAreaSqm: 0,
+          highRiseMinWidthM: 0,
+          highRiseFootprintCollapsed: false,
+          geometricCapacityGfaSqm: 0,
+          skyPlanes: [],
+          bindingConstraint: 'SETBACK_COLLAPSE',
+        };
+        return {
+          roadDetection: rd,
+          rules: safeRules,
+          envelope: pausedEnvelope,
+          concepts: [],
+          selfIntersecting: true,
+        };
+      }
+
+      const r = evaluateBangkokZoneY9Rules(plot);
+      const env = computeLegalEnvelope(plot, r);
+      const c = generateConceptDesigns(plot, r, env);
+      return {
+        roadDetection: rd,
+        rules: r,
+        envelope: env,
+        concepts: c,
+        selfIntersecting: false,
+      };
+    }, [plot]);
 
   const activeConcept = useMemo(
     () =>
@@ -186,19 +236,16 @@ export const App: React.FC = () => {
     [applyWithHistory]
   );
 
-  const handleDeleteCustomPlot = useCallback(
-    (id: string) => {
-      setMyPlots((list) => {
-        const filtered = list.filter((p) => p.id !== id);
-        if (plotRef.current.id === id && filtered.length > 0) {
-          setPlot(filtered[0]);
-          setFlyToSignal((s) => s + 1);
-        }
-        return filtered;
-      });
-    },
-    []
-  );
+  const handleDeleteCustomPlot = useCallback((id: string) => {
+    setMyPlots((list) => {
+      const filtered = list.filter((p) => p.id !== id);
+      if (plotRef.current.id === id && filtered.length > 0) {
+        setPlot(filtered[0]);
+        setFlyToSignal((s) => s + 1);
+      }
+      return filtered;
+    });
+  }, []);
 
   const handleUpdateCoordinates = useCallback(
     (coords: LngLat[]) => {
@@ -346,36 +393,33 @@ export const App: React.FC = () => {
     [applyWithHistory]
   );
 
-  const handleFinishDraw = useCallback(
-    (coords: LngLat[]) => {
-      const detected = autoDetectRoadContext(coords);
-      const num = customPlotCounterRef.current++;
-      const newPlot: PlotInput = {
-        id: `custom-${Date.now()}`,
-        name: `My Plot #${num}`,
-        subtitle: `${detected.roadName} (${detected.roadWidthM}m) · Auto-detected`,
-        coordinates: coords,
-        roadEdgeIndices: detected.roadEdgeIndices,
-        roadFrontages: detected.frontages,
-        roadWidthM: detected.roadWidthM,
-        roadName: detected.roadName,
-        roadAutoDetected: true,
-        isCustom: true,
-        buildingType: plotRef.current.buildingType,
-        farBonus: { ...plotRef.current.farBonus },
-        hasSideOpenings: plotRef.current.hasSideOpenings,
-        targetUnitAreaSqm: plotRef.current.targetUnitAreaSqm,
-        parkingSystem: plotRef.current.parkingSystem,
-      };
+  const handleFinishDraw = useCallback((coords: LngLat[]) => {
+    const detected = autoDetectRoadContext(coords);
+    const num = customPlotCounterRef.current++;
+    const newPlot: PlotInput = {
+      id: `custom-${Date.now()}`,
+      name: `My Plot #${num}`,
+      subtitle: `${detected.roadName} (${detected.roadWidthM}m) · Auto-detected`,
+      coordinates: coords,
+      roadEdgeIndices: detected.roadEdgeIndices,
+      roadFrontages: detected.frontages,
+      roadWidthM: detected.roadWidthM,
+      roadName: detected.roadName,
+      roadAutoDetected: true,
+      isCustom: true,
+      buildingType: plotRef.current.buildingType,
+      farBonus: { ...plotRef.current.farBonus },
+      hasSideOpenings: plotRef.current.hasSideOpenings,
+      targetUnitAreaSqm: plotRef.current.targetUnitAreaSqm,
+      parkingSystem: plotRef.current.parkingSystem,
+    };
 
-      setPast((prev) => [...prev.slice(-(MAX_HISTORY - 1)), plotRef.current]);
-      setFuture([]);
-      setMyPlots((list) => [newPlot, ...list]);
-      setPlot(newPlot);
-      setMode('orbit');
-    },
-    []
-  );
+    setPast((prev) => [...prev.slice(-(MAX_HISTORY - 1)), plotRef.current]);
+    setFuture([]);
+    setMyPlots((list) => [newPlot, ...list]);
+    setPlot(newPlot);
+    setMode('orbit');
+  }, []);
 
   const handleChangeStreetWidth = useCallback(
     (roadName: string, widthM: number) => {
@@ -479,6 +523,7 @@ export const App: React.FC = () => {
       setViewportDisplay(nextMode);
       if (nextMode !== 'envelope-only') {
         setSelectedConceptId(nextMode);
+        // Always ensure Concept Massing is visible when user picks a Design!
         setVisibility((prev) =>
           prev.showConcept ? prev : { ...prev, showConcept: true }
         );
@@ -492,12 +537,10 @@ export const App: React.FC = () => {
   }, []);
 
   const handleToggleLeftPanel = useCallback(() => {
-    if (window.matchMedia('(max-width: 760px)').matches) setRightPanelOpen(false);
     setLeftPanelOpen((v) => !v);
   }, []);
 
   const handleToggleRightPanel = useCallback(() => {
-    if (window.matchMedia('(max-width: 760px)').matches) setLeftPanelOpen(false);
     setRightPanelOpen((v) => !v);
   }, []);
 
@@ -528,7 +571,7 @@ export const App: React.FC = () => {
         onToggleLeftPanel={handleToggleLeftPanel}
         onToggleRightPanel={handleToggleRightPanel}
       />
-      <main className={layoutReady ? 'workspace' : 'workspace layout-pending'}>
+      <main className="workspace">
         {leftPanelOpen && (
           <ControlPanel
             myPlots={myPlots}
@@ -553,40 +596,28 @@ export const App: React.FC = () => {
             onToggleClearSite={handleToggleClearSite}
           />
         )}
-        {mapModule ? (
-            <mapModule.BangkokMap3D
-              onUnavailable={handleMapUnavailable}
-              plot={plot}
-              envelope={envelope}
-              concepts={concepts}
-              activeConcept={activeConcept}
-              viewportDisplay={viewportDisplay}
-              visibility={visibility}
-              clearExistingBuildings={clearExistingBuildings}
-              selfIntersecting={selfIntersecting}
-              mode={mode}
-              flyToSignal={flyToSignal}
-              onSelectViewportDisplay={handleSelectViewportDisplay}
-              onChangeMode={setMode}
-              onCommitHistorySnapshot={pushHistorySnapshot}
-              onUpdateCoordinates={handleUpdateCoordinates}
-              onInsertVertex={handleInsertVertex}
-              onDeleteVertex={handleDeleteVertex}
-              onTranslatePlot={handleTranslatePlot}
-              onToggleRoadEdge={handleToggleRoadEdge}
-              onFinishDraw={handleFinishDraw}
-              layoutKey={`${leftPanelOpen ? 1 : 0}-${rightPanelOpen ? 1 : 0}`}
-            />
-        ) : (
-          <section className="map-wrapper map-loading-fallback" aria-label="Interactive 3D map">
-            {mapError ? (
-              <div role="alert">
-                <p>{mapError}</p>
-                <button type="button" onClick={() => setMapAttempt((n) => n + 1)}>Retry 3D map</button>
-              </div>
-            ) : <p role="status">Loading 3D map…</p>}
-          </section>
-        )}
+        <BangkokMap3D
+          plot={plot}
+          envelope={envelope}
+          concepts={concepts}
+          activeConcept={activeConcept}
+          viewportDisplay={viewportDisplay}
+          visibility={visibility}
+          clearExistingBuildings={clearExistingBuildings}
+          selfIntersecting={selfIntersecting}
+          mode={mode}
+          flyToSignal={flyToSignal}
+          onSelectViewportDisplay={handleSelectViewportDisplay}
+          onChangeMode={setMode}
+          onCommitHistorySnapshot={pushHistorySnapshot}
+          onUpdateCoordinates={handleUpdateCoordinates}
+          onInsertVertex={handleInsertVertex}
+          onDeleteVertex={handleDeleteVertex}
+          onTranslatePlot={handleTranslatePlot}
+          onToggleRoadEdge={handleToggleRoadEdge}
+          onFinishDraw={handleFinishDraw}
+          layoutKey={`${leftPanelOpen ? 1 : 0}-${rightPanelOpen ? 1 : 0}`}
+        />
         {rightPanelOpen && (
           <InspectorPanel
             plot={plot}

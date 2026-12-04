@@ -11,7 +11,7 @@ import {
   TrainFront,
   XCircle,
 } from 'lucide-react';
-import { BUILDING_TYPES } from '../engine/buildingTypes';
+import { BUILDING_TYPES } from '../engine/regulations';
 import type {
   ConceptDesign,
   ConceptId,
@@ -162,11 +162,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = React.memo(({
             ) : (
               <>
                 <span className="land-area-sqm">
-                  {Math.round(rules.plotAreaSqm).toLocaleString('en-US')} m²
+                  {Math.round(rules.plotAreaSqm).toLocaleString()} m²
                 </span>
                 <span className="land-area-sep">·</span>
                 <span className="land-area-wah">
-                  {thaiLand.totalWah.toLocaleString('en-US')} ตร.ว.
+                  {thaiLand.totalWah.toLocaleString()} ตร.ว.
                 </span>
                 <span className="land-area-rai">({thaiLand.raiNganWah})</span>
               </>
@@ -181,7 +181,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = React.memo(({
           >
             <div className="rs-label">Max GFA (FAR)</div>
             <div className="rs-val">
-              {Math.round(rules.effectiveMaxGfaSqm).toLocaleString('en-US')} m²
+              {Math.round(rules.effectiveMaxGfaSqm).toLocaleString()} m²
             </div>
             <div className="rs-sub">
               FAR {rules.effectiveFar}:1 ({rules.effectiveFar}× land)
@@ -338,14 +338,14 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = React.memo(({
             <div>
               <span className="ms-label">Footprint</span>
               <span className="ms-val">
-                {Math.round(envelope.maxGroundEnvelopeAreaSqm).toLocaleString('en-US')}{' '}
+                {Math.round(envelope.maxGroundEnvelopeAreaSqm).toLocaleString()}{' '}
                 m²
               </span>
             </div>
             <div>
               <span className="ms-label">Volume</span>
               <span className="ms-val">
-                {envelope.maxEnvelopeVolumeM3.toLocaleString('en-US')} m³
+                {envelope.maxEnvelopeVolumeM3.toLocaleString()} m³
               </span>
             </div>
           </div>
@@ -443,7 +443,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = React.memo(({
                   </div>
                   <div className="concept-metrics-row">
                     <span className="cm-strong">
-                      {Math.round(c.totalGfaSqm).toLocaleString('en-US')} m²
+                      {Math.round(c.totalGfaSqm).toLocaleString()} m²
                     </span>
                     <span>
                       {c.floorCount}F ({c.totalHeightM.toFixed(1)}m)
@@ -580,17 +580,17 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = React.memo(({
                 <span
                   className="wf-seg-nsa"
                   style={{ width: `${pctOfGfa(nsaSqm)}%` }}
-                  title={`Net Saleable ${Math.round(nsaSqm).toLocaleString('en-US')} m²`}
+                  title={`Net Saleable ${Math.round(nsaSqm).toLocaleString()} m²`}
                 />
                 <span
                   className="wf-seg-core"
                   style={{ width: `${pctOfGfa(coreSqm)}%` }}
-                  title={`Core / Circulation ${Math.round(coreSqm).toLocaleString('en-US')} m²`}
+                  title={`Core / Circulation ${Math.round(coreSqm).toLocaleString()} m²`}
                 />
                 <span
                   className="wf-seg-parking"
                   style={{ width: `${pctOfGfa(parkingSqm)}%` }}
-                  title={`Structured Parking ${Math.round(parkingSqm).toLocaleString('en-US')} m²`}
+                  title={`Structured Parking ${Math.round(parkingSqm).toLocaleString()} m²`}
                 />
               </div>
               <div className="wf-bar-legend">
@@ -618,7 +618,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = React.memo(({
                 <div className="wf-label">Total GFA (FAR &amp; MR 33)</div>
                 <div className="wf-value-col">
                   <span className="wf-val">
-                    {Math.round(activeConcept.totalGfaSqm).toLocaleString('en-US')} m²
+                    {Math.round(activeConcept.totalGfaSqm).toLocaleString()} m²
                   </span>
                   <span className="wf-meta">
                     FAR {activeConcept.achievedFar} / {rules.effectiveFar}
@@ -633,12 +633,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = React.memo(({
                 <div className="wf-label">Podium Parking</div>
                 <div className="wf-value-col">
                   <span className="wf-val">
-                    {Math.round(activeConcept.parkingAreaSqm).toLocaleString('en-US')}{' '}
+                    {Math.round(activeConcept.parkingAreaSqm).toLocaleString()}{' '}
                     m² ({activeConcept.requiredParkingSpaces} cars req.)
                   </span>
                   <span className="wf-meta">
                     {activeConcept.parkingFloorsEst > 0
-                      ? `${activeConcept.parkingFloorsEst} podium ${activeConcept.parkingFloorsEst === 1 ? 'floor' : 'floors'} · ${parkingLabel}${activeConcept.parkingDemandSqm > activeConcept.parkingAreaSqm + 20 ? ` (+${Math.round(activeConcept.parkingDemandSqm - activeConcept.parkingAreaSqm).toLocaleString('en-US')} m² surface/basement)` : ''}`
+                      ? `${activeConcept.parkingFloorsEst} podium ${activeConcept.parkingFloorsEst === 1 ? 'floor' : 'floors'} · ${parkingLabel}${activeConcept.parkingDemandSqm > activeConcept.parkingAreaSqm + 20 ? ` (+${Math.round(activeConcept.parkingDemandSqm - activeConcept.parkingAreaSqm).toLocaleString()} m² surface/basement)` : ''}`
                       : `0 podium floors · surface / basement (${parkingLabel})`}
                   </span>
                 </div>
@@ -648,14 +648,14 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = React.memo(({
                 <div className="wf-label">Habitable GFA</div>
                 <div className="wf-value-col">
                   <span className="wf-val">
-                    {Math.round(activeConcept.habitableGfaSqm).toLocaleString('en-US')}{' '}
+                    {Math.round(activeConcept.habitableGfaSqm).toLocaleString()}{' '}
                     m²
                   </span>
                   <span className="wf-meta">
-                    {Math.round(activeConcept.programGrossSqm).toLocaleString('en-US')}{' '}
+                    {Math.round(activeConcept.programGrossSqm).toLocaleString()}{' '}
                     m² program
                     {activeConcept.commonPodiumSqm > 0
-                      ? ` + ${Math.round(activeConcept.commonPodiumSqm).toLocaleString('en-US')} m² lobby/amenity`
+                      ? ` + ${Math.round(activeConcept.commonPodiumSqm).toLocaleString()} m² lobby/amenity`
                       : ''}
                   </span>
                 </div>
@@ -670,7 +670,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = React.memo(({
                 </div>
                 <div className="wf-value-col">
                   <span className="wf-val">
-                    {Math.round(activeConcept.netSaleableSqm).toLocaleString('en-US')}{' '}
+                    {Math.round(activeConcept.netSaleableSqm).toLocaleString()}{' '}
                     m²
                   </span>
                   <span className="wf-meta">
@@ -813,11 +813,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = React.memo(({
                       Habitable{' '}
                       {Math.round(
                         activeConcept.habitableGfaSqm
-                      ).toLocaleString('en-US')}{' '}
+                      ).toLocaleString()}{' '}
                       m² + Parking{' '}
                       {Math.round(
                         activeConcept.parkingAreaSqm
-                      ).toLocaleString('en-US')}{' '}
+                      ).toLocaleString()}{' '}
                       m²
                     </div>
                   </td>

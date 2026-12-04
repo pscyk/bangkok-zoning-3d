@@ -14,10 +14,6 @@ Draw any irregular polygon plot directly on the 3D Bangkok map, designate road f
 - **BMA Ordinance on Building Control B.E. 2544:** Clause 50 road setbacks, Clause 55 blank-wall clearance (1m ≤9m / 2m 9–23m in Bangkok), and Clause 84 parking minimums (condo, general commercial 1/60 m², office 1/60 m², hotel, townhome).
 - **ONEP EIA Notification (2024/2025):** Screening advisory for Condo/Hotel (≥80 units/keys or ≥4,000 m² usable area) and Commercial/Office (≥10,000 m² or ≥23m height).
 
-## Interactive map
-
-The studio opens directly on the pitched MapLibre street map. OpenFreeMap serves the real OpenStreetMap roads and buildings, and Three.js renders the selected concept, legal envelope and site overlays into the same WebGL canvas. The default plot's analysis panels are prerendered so they can paint while the map loads. Changing plots or editing a boundary recalculates the zoning analysis in the browser.
-
 ## Development
 
 ```bash
