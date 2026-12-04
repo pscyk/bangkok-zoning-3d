@@ -15,7 +15,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { AutoRoadDetection } from '../engine/roadDetector';
-import { BUILDING_TYPES, getResolvedFrontages } from '../engine/buildingTypes';
+import { BUILDING_TYPES, getResolvedFrontages } from '../engine/regulations';
 import type {
   BuildingTypeId,
   ParkingSystemType,
