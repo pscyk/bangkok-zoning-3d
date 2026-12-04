@@ -1553,6 +1553,10 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
 
     map.on('mousemove', 'plot-edges-hit', (e) => {
       if (modeRef.current !== 'edit') return;
+      if (isDraggingRef.current) {
+        hideHoverMidpoint();
+        return;
+      }
       const feature = e.features?.[0];
       if (!feature) return;
       const edgeIndex = Number(feature.properties?.edgeIndex);
@@ -1583,6 +1587,18 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
         [aL[0] + t * dx, aL[1] + t * dy],
         origin
       );
+      // Reserve the native corner hit targets, including nearby corners of a concave
+      // plot. The insertion button and the expanded vertex hit area are both square.
+      const insertPoint = map.project(snapped);
+      const clearancePx = 22;
+      if (coords.some((coord) => {
+        const vertex = map.project(coord);
+        return Math.abs(vertex.x - insertPoint.x) < clearancePx &&
+          Math.abs(vertex.y - insertPoint.y) < clearancePx;
+      })) {
+        hideHoverMidpoint();
+        return;
+      }
       showHoverMidpoint(map, edgeIndex, snapped);
     });
 
