@@ -1,4 +1,4 @@
-# Bangkok Zone ย.9 — 3D Zoning & Concept Massing Studio
+# Architectural Studio (Bangkok Zone ย.9)
 
 Interactive 3D browser tool for real estate feasibility in **Bangkok Zone ย.9 (High-Density Residential · Thonglor / Sukhumvit 55, Watthana District)**.
 

@@ -64,7 +64,7 @@ export const TopBar: React.FC<TopBarProps> = React.memo(({
             ย.9
           </div>
           <div className="topbar-brand-text">
-            <h1 className="topbar-title">Bangkok Zoning Studio</h1>
+            <h1 className="topbar-title">Architectural Studio</h1>
             <p className="topbar-sub">
               Zone ย.9 · Thonglor / Watthana · BMA 2556
             </p>
