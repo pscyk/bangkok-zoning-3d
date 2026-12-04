@@ -14,6 +14,12 @@ Draw any irregular polygon plot directly on the 3D Bangkok map, designate road f
 - **BMA Ordinance on Building Control B.E. 2544:** Clause 50 road setbacks, Clause 55 blank-wall clearance (1m ≤9m / 2m 9–23m in Bangkok), and Clause 84 parking minimums (condo, general commercial 1/60 m², office 1/60 m², hotel, townhome).
 - **ONEP EIA Notification (2024/2025):** Screening advisory for Condo/Hotel (≥80 units/keys or ≥4,000 m² usable area) and Commercial/Office (≥10,000 m² or ≥23m height).
 
+## Site preview
+
+The initial isometric view uses the same zoning calculation as the editor. The default plot is prerendered at build time. Selecting a different plot or changing its inputs recomputes the analysis in the browser. Select **Open interactive 3D map** to orbit the site, inspect neighboring buildings, or edit plot geometry.
+
+The preview basemap uses 1,101 mapped building footprints and 284 road segments in Thonglor. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License.
+
 ## Development
 
 ```bash

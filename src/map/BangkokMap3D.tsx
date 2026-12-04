@@ -44,6 +44,7 @@ export type InteractionMode = 'orbit' | 'edit' | 'draw' | 'pick-road';
 export type ViewportDisplayMode = 'envelope-only' | ConceptId;
 
 interface BangkokMap3DProps {
+  onUnavailable: () => void;
   plot: PlotInput;
   envelope: EnvelopeResult;
   concepts: ConceptDesign[];
@@ -487,6 +488,7 @@ function legacyFilterToExpression(
 }
 
 export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
+  onUnavailable,
   plot,
   envelope,
   concepts,
@@ -936,19 +938,28 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
   useEffect(() => {
     if (!containerRef.current) return;
 
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: OPENFREEMAP_STYLE,
-      center: [100.5788, 13.7252],
-      zoom: 17.2,
-      pitch: 56,
-      bearing: -24,
-      maxPitch: 78,
-      attributionControl: false,
-      fadeDuration: 0,
-      maxTileCacheSize: 20,
-      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
-      canvasContextAttributes: { antialias: true },
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: OPENFREEMAP_STYLE,
+        center: [100.5788, 13.7252],
+        zoom: 17.2,
+        pitch: 56,
+        bearing: -24,
+        maxPitch: 78,
+        attributionControl: false,
+        fadeDuration: 0,
+        maxTileCacheSize: 20,
+        pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        canvasContextAttributes: { antialias: true },
+      });
+    } catch {
+      onUnavailable();
+      return;
+    }
+    map.on('error', () => {
+      if (!map.getStyle() && !styleReadyRef.current) onUnavailable();
     });
 
     map.addControl(
@@ -1602,6 +1613,16 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
         [aL[0] + t * dx, aL[1] + t * dy],
         origin
       );
+      // Leave room for the corner's drag target and the insertion button at every zoom.
+      const insertPoint = map.project(snapped);
+      const handleClearancePx = 22;
+      if (
+        insertPoint.dist(map.project(a)) < handleClearancePx ||
+        insertPoint.dist(map.project(b)) < handleClearancePx
+      ) {
+        hideHoverMidpoint();
+        return;
+      }
       showHoverMidpoint(map, edgeIndex, snapped);
     });
 
@@ -1647,6 +1668,7 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
       mapRef.current = null;
     };
   }, [
+    onUnavailable,
     applyBuildingSiteFilter,
     syncClearedNeighborBuildings,
     showHoverMidpoint,
