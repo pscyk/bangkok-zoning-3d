@@ -532,7 +532,7 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
     'iso'
   );
 
-  const threeStateRef = useRef<{
+  const [threeState] = useState<{
     camera: Camera;
     scene: Scene;
     root: Group;
@@ -540,7 +540,7 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
     sitePadRoot: Group;
     renderer: WebGLRenderer | null;
     origin: LngLat;
-  }>({
+  }>(() => ({
     camera: new Camera(),
     scene: new Scene(),
     root: new Group(),
@@ -548,7 +548,7 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
     sitePadRoot: new Group(),
     renderer: null,
     origin: envelope.origin,
-  });
+  }));
 
   const vertexMarkersRef = useRef<maplibregl.Marker[]>([]);
   const roadEdgeMarkersRef = useRef<maplibregl.Marker[]>([]);
@@ -570,6 +570,7 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
   const lastFilterTimeRef = useRef<number>(0);
   const filterThrottleTimerRef = useRef<number | null>(null);
   const neighborSyncKeyRef = useRef<string>('');
+  const visibleTilesRevision = useRef(0);
   const neighborSyncTimerRef = useRef<number | null>(null);
   const draftCoordsRef = useRef<LngLat[]>([]);
   const spaceHeldRef = useRef<boolean>(false);
@@ -695,18 +696,21 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
       if (!neighborSrc) return;
 
       if (!clearExisting || coords.length < 3) {
-        neighborSyncKeyRef.current = '';
-        neighborSrc.setData({ type: 'FeatureCollection', features: [] });
+        if (neighborSyncKeyRef.current !== '') {
+          neighborSyncKeyRef.current = '';
+          neighborSrc.setData({ type: 'FeatureCollection', features: [] });
+        }
         return;
       }
 
-      const raw = map.querySourceFeatures('openmaptiles', {
-        sourceLayer: 'building',
-      });
-      if (raw.length === 0) return;
+      // Reading feature.geometry decodes every polygon in a vector tile. Only read
+      // them again when either the loaded tile set or the exclusion parcel changes.
+      const key = JSON.stringify([visibleTilesRevision.current, hasSelfIntersect, coords]);
+      if (key === neighborSyncKeyRef.current) return;
+      const raw = map.querySourceFeatures('openmaptiles', { sourceLayer: 'building' });
+      neighborSyncKeyRef.current = key;
 
       const sourceFeatures: RawBuildingFeature[] = [];
-      let heightSum = 0;
       for (const feature of raw) {
         const geom = feature.geometry;
         if (!geom || (geom.type !== 'Polygon' && geom.type !== 'MultiPolygon')) {
@@ -716,20 +720,11 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
           string,
           unknown
         > | null;
-        const h = props?.render_height;
-        if (typeof h === 'number') heightSum += h;
         sourceFeatures.push({
           geometry: geom as GeoJSON.Polygon | GeoJSON.MultiPolygon,
           properties: props,
         });
       }
-
-      const coordsKey = coords
-        .map((c) => `${c[0].toFixed(6)},${c[1].toFixed(6)}`)
-        .join(';');
-      const key = `${hasSelfIntersect ? 1 : 0}|${coordsKey}|${raw.length}|${Math.round(heightSum)}`;
-      if (key === neighborSyncKeyRef.current) return;
-      neighborSyncKeyRef.current = key;
 
       const fc = extractSurvivingNeighborBuildings(
         sourceFeatures,
@@ -943,7 +938,7 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
       map = new maplibregl.Map({
         container: containerRef.current,
         style: OPENFREEMAP_STYLE,
-        center: [100.5788, 13.7252],
+        center: getPlotCenterLngLat(),
         zoom: 17.2,
         pitch: 56,
         bearing: -24,
@@ -975,7 +970,7 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
       'bottom-left'
     );
 
-    const { scene, root, sitePadScene, sitePadRoot } = threeStateRef.current;
+    const { scene, root, sitePadScene, sitePadRoot } = threeState;
     scene.clear();
     sitePadScene.clear();
 
@@ -993,14 +988,14 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
       m: maplibregl.Map,
       gl: WebGLRenderingContext | WebGL2RenderingContext
     ) => {
-      if (!threeStateRef.current.renderer) {
+      if (!threeState.renderer) {
         const renderer = new WebGLRenderer({
           canvas: m.getCanvas(),
           context: gl,
           antialias: true,
         });
         renderer.autoClear = false;
-        threeStateRef.current.renderer = renderer;
+        threeState.renderer = renderer;
       }
     };
 
@@ -1008,7 +1003,7 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
       targetScene: Scene,
       matrixArr: number[]
     ) => {
-      const state = threeStateRef.current;
+      const state = threeState;
       if (!state.renderer) return;
 
       const originMerc = maplibregl.MercatorCoordinate.fromLngLat(
@@ -1283,9 +1278,9 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
           ensureRenderer(m, gl);
         },
         render(_gl, args) {
-          if (threeStateRef.current.sitePadRoot.children.length === 0) return;
+          if (threeState.sitePadRoot.children.length === 0) return;
           renderThreeScene(
-            threeStateRef.current.sitePadScene,
+            threeState.sitePadScene,
             args.defaultProjectionData.mainMatrix as number[]
           );
         },
@@ -1426,7 +1421,7 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
         },
         render(_gl, args) {
           renderThreeScene(
-            threeStateRef.current.scene,
+            threeState.scene,
             args.defaultProjectionData.mainMatrix as number[]
           );
         },
@@ -1574,12 +1569,16 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
       }, 220);
     };
 
+    const refreshVisibleBuildings = () => {
+      visibleTilesRevision.current += 1;
+      scheduleNeighborSync();
+    };
     map.on('sourcedata', (e) => {
-      if (e.sourceId === 'openmaptiles' && e.isSourceLoaded) {
-        scheduleNeighborSync();
+      if (e.sourceId === 'openmaptiles' && (e.tile || e.sourceDataType === 'content')) {
+        refreshVisibleBuildings();
       }
     });
-    map.on('idle', scheduleNeighborSync);
+    map.on('moveend', refreshVisibleBuildings);
 
     map.on('mousemove', 'plot-edges-hit', (e) => {
       if (modeRef.current !== 'edit') return;
@@ -1663,11 +1662,14 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
       vertexMarkersRef.current = [];
       roadEdgeMarkersRef.current = [];
       centroidMarkerRef.current = null;
-      threeStateRef.current.renderer = null;
+      threeState.renderer?.dispose();
+      threeState.renderer = null;
       map.remove();
       mapRef.current = null;
     };
   }, [
+    getPlotCenterLngLat,
+    threeState,
     onUnavailable,
     applyBuildingSiteFilter,
     syncClearedNeighborBuildings,
@@ -1856,7 +1858,7 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
 
   // Update Three.js 3D scene & native fire-lane / facing-road GeoJSON layers
   useEffect(() => {
-    threeStateRef.current.origin = envelope.origin;
+    threeState.origin = envelope.origin;
     const spec = BUILDING_TYPES[plot.buildingType];
     const effectiveVisibility: SceneLayerVisibility =
       viewportDisplay === 'envelope-only'
@@ -1864,12 +1866,12 @@ export const BangkokMap3D: React.FC<BangkokMap3DProps> = ({
         : visibility;
 
     populateSitePadScene(
-      threeStateRef.current.sitePadRoot,
+      threeState.sitePadRoot,
       envelope,
       effectiveVisibility.showSetbackLines
     );
     populateThreeStructuresScene(
-      threeStateRef.current.root,
+      threeState.root,
       envelope,
       viewportDisplay === 'envelope-only' ? null : activeConcept,
       spec,

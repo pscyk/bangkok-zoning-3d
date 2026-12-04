@@ -24,7 +24,6 @@ import type {
   InteractionMode,
   ViewportDisplayMode,
 } from './map/BangkokMap3D';
-import { InstantSitePreview } from './map/InstantSitePreview';
 import type { SceneLayerVisibility } from './map/threeEnvelope';
 
 const INITIAL_SNAPSHOT = initialSnapshotRaw as unknown as PlotEvaluationResult;
@@ -68,7 +67,7 @@ export const App: React.FC = () => {
   });
 
   const [mapModule, setMapModule] = useState<typeof import('./map/BangkokMap3D') | null>(null);
-  const [mapLoading, setMapLoading] = useState(false);
+  const [mapAttempt, setMapAttempt] = useState(0);
   const [mapError, setMapError] = useState('');
   const [layoutReady, setLayoutReady] = useState(false);
 
@@ -87,17 +86,18 @@ export const App: React.FC = () => {
   const handleMapUnavailable = useCallback(() => {
     setMapModule(null);
     setMode('orbit');
-    setMapError('Interactive map unavailable. You can still compare designs in the site preview.');
+    setMapError('The 3D map could not start. Check your connection and that WebGL is enabled.');
   }, []);
 
-  const activateFull3D = useCallback(() => {
-    if (mapModule || mapLoading) return;
-    setMapLoading(true);
+  useEffect(() => {
+    let mounted = true;
     setMapError('');
-    void import('./map/BangkokMap3D')
-      .then(setMapModule, handleMapUnavailable)
-      .finally(() => setMapLoading(false));
-  }, [mapModule, mapLoading, handleMapUnavailable]);
+    void import('./map/BangkokMap3D').then(
+      (module) => { if (mounted) setMapModule(module); },
+      () => { if (mounted) handleMapUnavailable(); }
+    );
+    return () => { mounted = false; };
+  }, [mapAttempt, handleMapUnavailable]);
 
   const plotRef = useRef<PlotInput>(plot);
   plotRef.current = plot;
@@ -175,14 +175,6 @@ export const App: React.FC = () => {
     () =>
       concepts.find((c) => c.id === selectedConceptId) ?? concepts[0] ?? null,
     [concepts, selectedConceptId]
-  );
-
-  const handleChangeMode = useCallback(
-    (nextMode: InteractionMode) => {
-      activateFull3D();
-      setMode(nextMode);
-    },
-    [activateFull3D]
   );
 
   const handleSelectPlot = useCallback(
@@ -479,9 +471,8 @@ export const App: React.FC = () => {
   );
 
   const handleToggleClearSite = useCallback(() => {
-    activateFull3D();
     setClearExistingBuildings((prev) => !prev);
-  }, [activateFull3D]);
+  }, []);
 
   const handleSelectViewportDisplay = useCallback(
     (nextMode: ViewportDisplayMode) => {
@@ -497,9 +488,8 @@ export const App: React.FC = () => {
   );
 
   const handleRecenter = useCallback(() => {
-    activateFull3D();
     setFlyToSignal((s) => s + 1);
-  }, [activateFull3D]);
+  }, []);
 
   const handleToggleLeftPanel = useCallback(() => {
     if (window.matchMedia('(max-width: 760px)').matches) setRightPanelOpen(false);
@@ -512,29 +502,12 @@ export const App: React.FC = () => {
   }, []);
 
   const handleStartDrawPlot = useCallback(() => {
-    activateFull3D();
     setMode((m) => (m === 'draw' ? 'orbit' : 'draw'));
-  }, [activateFull3D]);
+  }, []);
 
   const handleTogglePickRoad = useCallback(() => {
-    activateFull3D();
     setMode((m) => (m === 'pick-road' ? 'orbit' : 'pick-road'));
-  }, [activateFull3D]);
-
-  const previewNode = (
-    <InstantSitePreview
-      plot={plot}
-      envelope={envelope}
-      concepts={concepts}
-      activeConcept={activeConcept}
-      viewportDisplay={viewportDisplay}
-      visibility={visibility}
-      loading={mapLoading}
-      error={mapError}
-      onSelectViewportDisplay={handleSelectViewportDisplay}
-      onActivateFull3D={activateFull3D}
-    />
-  );
+  }, []);
 
   return (
     <div className="app-shell">
@@ -544,7 +517,7 @@ export const App: React.FC = () => {
         canRedo={future.length > 0}
         onUndo={handleUndo}
         onRedo={handleRedo}
-        onChangeMode={handleChangeMode}
+        onChangeMode={setMode}
         onRecenter={handleRecenter}
         hasSelfIntersectionWarning={selfIntersecting}
         overlapsRoadName={
@@ -594,7 +567,7 @@ export const App: React.FC = () => {
               mode={mode}
               flyToSignal={flyToSignal}
               onSelectViewportDisplay={handleSelectViewportDisplay}
-              onChangeMode={handleChangeMode}
+              onChangeMode={setMode}
               onCommitHistorySnapshot={pushHistorySnapshot}
               onUpdateCoordinates={handleUpdateCoordinates}
               onInsertVertex={handleInsertVertex}
@@ -605,7 +578,14 @@ export const App: React.FC = () => {
               layoutKey={`${leftPanelOpen ? 1 : 0}-${rightPanelOpen ? 1 : 0}`}
             />
         ) : (
-          previewNode
+          <section className="map-wrapper map-loading-fallback" aria-label="Interactive 3D map">
+            {mapError ? (
+              <div role="alert">
+                <p>{mapError}</p>
+                <button type="button" onClick={() => setMapAttempt((n) => n + 1)}>Retry 3D map</button>
+              </div>
+            ) : <p role="status">Loading 3D map…</p>}
+          </section>
         )}
         {rightPanelOpen && (
           <InspectorPanel
