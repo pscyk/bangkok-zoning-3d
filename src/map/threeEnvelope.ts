@@ -1,4 +1,20 @@
-import * as THREE from 'three';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  DoubleSide,
+  ExtrudeGeometry,
+  Float32BufferAttribute,
+  Group,
+  LineBasicMaterial,
+  LineSegments,
+  type Material,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  Shape,
+  ShapeGeometry,
+} from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ensureCCW, offsetPolygons } from '../engine/polygon';
 import type {
@@ -25,144 +41,144 @@ const DESIGN_FACADE_HEX: Record<ConceptDesign['id'], string> = {
 // Module-level Shared Material Cache (NEVER disposed during scene rebuilds!)
 // ============================================================================
 
-const ENV_PLAN_BORDER_MAT = new THREE.LineBasicMaterial({
+const ENV_PLAN_BORDER_MAT = new LineBasicMaterial({
   color: '#059669',
   transparent: true,
   opacity: 0.95,
 });
 
-const ENV_PLAN_FILL_MAT = new THREE.MeshBasicMaterial({
+const ENV_PLAN_FILL_MAT = new MeshBasicMaterial({
   color: '#10b981',
   transparent: true,
   opacity: 0.08,
-  side: THREE.DoubleSide,
+  side: DoubleSide,
   depthWrite: false,
 });
 
-const ENV_WALL_MAT_FULL = new THREE.MeshBasicMaterial({
+const ENV_WALL_MAT_FULL = new MeshBasicMaterial({
   color: '#10b981',
   transparent: true,
   opacity: 0.13,
-  side: THREE.DoubleSide,
+  side: DoubleSide,
   depthWrite: false,
 });
 
-const ENV_WALL_MAT_DIM = new THREE.MeshBasicMaterial({
+const ENV_WALL_MAT_DIM = new MeshBasicMaterial({
   color: '#10b981',
   transparent: true,
   opacity: 0.07,
-  side: THREE.DoubleSide,
+  side: DoubleSide,
   depthWrite: false,
 });
 
-const ENV_TOPCAP_MAT_FULL = new THREE.MeshBasicMaterial({
+const ENV_TOPCAP_MAT_FULL = new MeshBasicMaterial({
   color: '#059669',
   transparent: true,
   opacity: 0.18,
-  side: THREE.DoubleSide,
+  side: DoubleSide,
   depthWrite: false,
 });
 
-const ENV_TOPCAP_MAT_DIM = new THREE.MeshBasicMaterial({
+const ENV_TOPCAP_MAT_DIM = new MeshBasicMaterial({
   color: '#059669',
   transparent: true,
   opacity: 0.08,
-  side: THREE.DoubleSide,
+  side: DoubleSide,
   depthWrite: false,
 });
 
-const ENV_WIRE_MAT_FULL = new THREE.LineBasicMaterial({
+const ENV_WIRE_MAT_FULL = new LineBasicMaterial({
   color: '#059669',
   transparent: true,
   opacity: 0.85,
 });
 
-const ENV_WIRE_MAT_DIM = new THREE.LineBasicMaterial({
+const ENV_WIRE_MAT_DIM = new LineBasicMaterial({
   color: '#059669',
   transparent: true,
   opacity: 0.74,
 });
 
-const ENV_ACCENT_LINE_MAT = new THREE.LineBasicMaterial({
+const ENV_ACCENT_LINE_MAT = new LineBasicMaterial({
   vertexColors: true,
   transparent: true,
   opacity: 0.94,
 });
 
-const COLOR_HIGHRISE_LINE = new THREE.Color('#0d9488');
-const COLOR_FAR_REF_LINE = new THREE.Color('#7c3aed');
+const COLOR_HIGHRISE_LINE = new Color('#0d9488');
+const COLOR_FAR_REF_LINE = new Color('#7c3aed');
 
-const SKY_PLANE_MAT = new THREE.MeshBasicMaterial({
+const SKY_PLANE_MAT = new MeshBasicMaterial({
   color: '#f59e0b',
   transparent: true,
   opacity: 0.14,
-  side: THREE.DoubleSide,
+  side: DoubleSide,
   depthWrite: false,
 });
 
-const SKY_EDGE_MAT = new THREE.LineBasicMaterial({
+const SKY_EDGE_MAT = new LineBasicMaterial({
   color: '#d97706',
   transparent: true,
   opacity: 0.85,
 });
 
-const SITE_PLOT_MAT = new THREE.MeshBasicMaterial({
+const SITE_PLOT_MAT = new MeshBasicMaterial({
   color: '#bbf7d0',
   transparent: true,
   opacity: 0.72,
-  side: THREE.DoubleSide,
+  side: DoubleSide,
   depthWrite: false,
 });
 
-const SITE_BUILDABLE_MAT = new THREE.MeshBasicMaterial({
+const SITE_BUILDABLE_MAT = new MeshBasicMaterial({
   color: '#f1f5f9',
   transparent: true,
   opacity: 0.86,
-  side: THREE.DoubleSide,
+  side: DoubleSide,
   depthWrite: false,
 });
 
-const SITE_OUTLINE_MAT = new THREE.LineBasicMaterial({
+const SITE_OUTLINE_MAT = new LineBasicMaterial({
   color: '#0f172a',
 });
 
-const CONCEPT_MASSING_MAT = new THREE.MeshLambertMaterial({
+const CONCEPT_MASSING_MAT = new MeshLambertMaterial({
   vertexColors: true,
-  side: THREE.DoubleSide,
+  side: DoubleSide,
 });
 
-const COLOR_PARKING = new THREE.Color('#64748b');
-const COLOR_PODIUM = new THREE.Color('#334155');
-const COLOR_AMENITY = new THREE.Color('#16a34a');
-const COLOR_SLAB = new THREE.Color('#f8fafc');
-const COLOR_ROOF_TERRACE = new THREE.Color('#ffffff');
+const COLOR_PARKING = new Color('#64748b');
+const COLOR_PODIUM = new Color('#334155');
+const COLOR_AMENITY = new Color('#16a34a');
+const COLOR_SLAB = new Color('#f8fafc');
+const COLOR_ROOF_TERRACE = new Color('#ffffff');
 
-const CONCEPT_EDGE_LINE_MAT = new THREE.LineBasicMaterial({
+const CONCEPT_EDGE_LINE_MAT = new LineBasicMaterial({
   color: '#0f172a',
   transparent: true,
   opacity: 0.35,
 });
 
-const CONCEPT_LOUVER_LINE_MAT = new THREE.LineBasicMaterial({
+const CONCEPT_LOUVER_LINE_MAT = new LineBasicMaterial({
   color: '#334155',
   transparent: true,
   opacity: 0.45,
 });
 
-const CONCEPT_FOOTPRINT_RIBBON_MAT = new THREE.MeshBasicMaterial({
+const CONCEPT_FOOTPRINT_RIBBON_MAT = new MeshBasicMaterial({
   color: '#1e3a8a',
-  side: THREE.DoubleSide,
+  side: DoubleSide,
 });
 
-const CONCEPT_FOOTPRINT_LINE_MAT = new THREE.LineBasicMaterial({
+const CONCEPT_FOOTPRINT_LINE_MAT = new LineBasicMaterial({
   color: '#1d4ed8',
 });
 
 interface DesignMaterialSet {
-  facadeColor: THREE.Color;
-  planFillMat: THREE.MeshBasicMaterial;
-  planRibbonMat: THREE.MeshBasicMaterial;
-  planLineMat: THREE.LineBasicMaterial;
+  facadeColor: Color;
+  planFillMat: MeshBasicMaterial;
+  planRibbonMat: MeshBasicMaterial;
+  planLineMat: LineBasicMaterial;
 }
 
 const DESIGN_MAT_CACHE = new Map<string, DesignMaterialSet>();
@@ -171,21 +187,21 @@ function getDesignMaterials(hex: string): DesignMaterialSet {
   let entry = DESIGN_MAT_CACHE.get(hex);
   if (entry) return entry;
 
-  const baseColor = new THREE.Color(hex);
+  const baseColor = new Color(hex);
   entry = {
     facadeColor: baseColor,
-    planFillMat: new THREE.MeshBasicMaterial({
+    planFillMat: new MeshBasicMaterial({
       color: baseColor,
       transparent: true,
       opacity: 0.78,
-      side: THREE.DoubleSide,
+      side: DoubleSide,
       depthWrite: false,
     }),
-    planRibbonMat: new THREE.MeshBasicMaterial({
+    planRibbonMat: new MeshBasicMaterial({
       color: baseColor.clone().multiplyScalar(0.55),
-      side: THREE.DoubleSide,
+      side: DoubleSide,
     }),
-    planLineMat: new THREE.LineBasicMaterial({
+    planLineMat: new LineBasicMaterial({
       color: baseColor.clone().multiplyScalar(0.45),
     }),
   };
@@ -194,9 +210,9 @@ function getDesignMaterials(hex: string): DesignMaterialSet {
 }
 
 function stampVertexColor(
-  geom: THREE.BufferGeometry,
-  color: THREE.Color
-): THREE.BufferGeometry {
+  geom: BufferGeometry,
+  color: Color
+): BufferGeometry {
   const posAttr = geom.getAttribute('position');
   const count = posAttr.count;
   const colors = new Float32Array(count * 3);
@@ -209,7 +225,7 @@ function stampVertexColor(
     colors[o + 1] = g;
     colors[o + 2] = b;
   }
-  geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geom.setAttribute('color', new BufferAttribute(colors, 3));
   return geom;
 }
 
@@ -218,7 +234,7 @@ function pushColoredRingSegments(
   colors: number[],
   ring: Ring2D,
   z: number,
-  color: THREE.Color
+  color: Color
 ): void {
   const n = ring.length;
   if (n < 2) return;
@@ -237,7 +253,7 @@ function pushColoredRingSegments(
 // Geometry Merging & LineSegments Helpers
 // ============================================================================
 
-function normalizeForMerge(geom: THREE.BufferGeometry): THREE.BufferGeometry {
+function normalizeForMerge(geom: BufferGeometry): BufferGeometry {
   let g = geom;
   if (g.index !== null) {
     const nonIndexed = g.toNonIndexed();
@@ -254,12 +270,12 @@ function normalizeForMerge(geom: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 
 function mergeAndCreateMesh(
-  geoms: THREE.BufferGeometry[],
-  material: THREE.Material
-): THREE.Mesh | null {
+  geoms: BufferGeometry[],
+  material: Material
+): Mesh | null {
   if (geoms.length === 0) return null;
   if (geoms.length === 1) {
-    return new THREE.Mesh(geoms[0], material);
+    return new Mesh(geoms[0], material);
   }
   const normalized = geoms.map(normalizeForMerge);
   const merged = mergeGeometries(normalized, false);
@@ -267,7 +283,7 @@ function mergeAndCreateMesh(
     normalized[i].dispose();
   }
   if (!merged) return null;
-  return new THREE.Mesh(merged, material);
+  return new Mesh(merged, material);
 }
 
 function pushRingSegments(
@@ -286,23 +302,23 @@ function pushRingSegments(
 
 function createLineSegments(
   positions: number[],
-  material: THREE.LineBasicMaterial
-): THREE.LineSegments | null {
+  material: LineBasicMaterial
+): LineSegments | null {
   if (positions.length === 0) return null;
-  const geom = new THREE.BufferGeometry();
+  const geom = new BufferGeometry();
   geom.setAttribute(
     'position',
-    new THREE.Float32BufferAttribute(positions, 3)
+    new Float32BufferAttribute(positions, 3)
   );
-  return new THREE.LineSegments(geom, material);
+  return new LineSegments(geom, material);
 }
 
 /**
- * Convert a CCW ENU ring ([xEast, yNorth]) into a THREE.Shape in right-handed
+ * Convert a CCW ENU ring ([xEast, yNorth]) into a Shape in right-handed
  * local ENU coordinates (+X = East, +Y = North, +Z = Up).
  */
-function ringToThreeShape(ring: Ring2D): THREE.Shape {
-  const shape = new THREE.Shape();
+function ringToThreeShape(ring: Ring2D): Shape {
+  const shape = new Shape();
   if (ring.length < 3) return shape;
   shape.moveTo(ring[0][0], ring[0][1]);
   for (let i = 1; i < ring.length; i++) {
@@ -350,7 +366,7 @@ function buildOutwardFootprintRibbonGeometry(
   innerGapM: number,
   outerOffsetM: number,
   z: number
-): THREE.BufferGeometry {
+): BufferGeometry {
   const ccw = ensureCCW(ring);
   const n = ccw.length;
   const edgeNormals: [number, number][] = [];
@@ -408,8 +424,8 @@ function buildOutwardFootprintRibbonGeometry(
     );
   }
 
-  const geom = new THREE.BufferGeometry();
-  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  const geom = new BufferGeometry();
+  geom.setAttribute('position', new Float32BufferAttribute(positions, 3));
   geom.computeVertexNormals();
   return geom;
 }
@@ -425,8 +441,8 @@ function buildEnvelopeGroup(
   concept: ConceptDesign | null,
   dimForConcept: boolean,
   planMode = false
-): THREE.Group {
-  const group = new THREE.Group();
+): Group {
+  const group = new Group();
   const useLowRiseEnvelope = Boolean(
     dimForConcept &&
       concept &&
@@ -440,10 +456,10 @@ function buildEnvelopeGroup(
 
   // Zero-parallax Plan Mode: crisp flat ground-plane envelope outline only.
   if (planMode) {
-    const fillGeoms: THREE.BufferGeometry[] = [];
+    const fillGeoms: BufferGeometry[] = [];
     const borderPositions: number[] = [];
     for (const poly of slices[0].polygons) {
-      const fillGeom = new THREE.ShapeGeometry(ringToThreeShape(poly));
+      const fillGeom = new ShapeGeometry(ringToThreeShape(poly));
       fillGeom.translate(0, 0, 0.26);
       fillGeoms.push(fillGeom);
       pushRingSegments(borderPositions, poly, 0.26);
@@ -463,7 +479,7 @@ function buildEnvelopeGroup(
   const wirePositions: number[] = [];
   const accentPositions: number[] = [];
   const accentColors: number[] = [];
-  const topCapGeoms: THREE.BufferGeometry[] = [];
+  const topCapGeoms: BufferGeometry[] = [];
 
   for (let i = 0; i < slices.length - 1; i++) {
     const sLow = slices[i];
@@ -520,19 +536,19 @@ function buildEnvelopeGroup(
   }
 
   if (wallPositions.length > 0) {
-    const wallGeom = new THREE.BufferGeometry();
+    const wallGeom = new BufferGeometry();
     wallGeom.setAttribute(
       'position',
-      new THREE.Float32BufferAttribute(wallPositions, 3)
+      new Float32BufferAttribute(wallPositions, 3)
     );
     wallGeom.computeVertexNormals();
-    group.add(new THREE.Mesh(wallGeom, wallMat));
+    group.add(new Mesh(wallGeom, wallMat));
   }
 
   // Single top cap on the highest slice
   const topSlice = slices[slices.length - 1];
   for (const poly of topSlice.polygons) {
-    const capGeom = new THREE.ShapeGeometry(ringToThreeShape(poly));
+    const capGeom = new ShapeGeometry(ringToThreeShape(poly));
     capGeom.translate(0, 0, topSlice.z);
     topCapGeoms.push(capGeom);
   }
@@ -574,16 +590,16 @@ function buildEnvelopeGroup(
   if (wireSegs) group.add(wireSegs);
 
   if (accentPositions.length > 0) {
-    const accentGeom = new THREE.BufferGeometry();
+    const accentGeom = new BufferGeometry();
     accentGeom.setAttribute(
       'position',
-      new THREE.Float32BufferAttribute(accentPositions, 3)
+      new Float32BufferAttribute(accentPositions, 3)
     );
     accentGeom.setAttribute(
       'color',
-      new THREE.Float32BufferAttribute(accentColors, 3)
+      new Float32BufferAttribute(accentColors, 3)
     );
-    group.add(new THREE.LineSegments(accentGeom, ENV_ACCENT_LINE_MAT));
+    group.add(new LineSegments(accentGeom, ENV_ACCENT_LINE_MAT));
   }
 
   return group;
@@ -593,8 +609,8 @@ function buildEnvelopeGroup(
  * Build the MR No. 55 Clause 44 2:1 Sky-Exposure Plane visual (63.43 deg inclined plane
  * rising from the opposite edge of EACH facing public road) in right-handed ENU space.
  */
-function buildSkyPlaneGroup(envelope: EnvelopeResult): THREE.Group {
-  const group = new THREE.Group();
+function buildSkyPlaneGroup(envelope: EnvelopeResult): Group {
+  const group = new Group();
   const planePositions: number[] = [];
   const edgePositions: number[] = [];
 
@@ -646,13 +662,13 @@ function buildSkyPlaneGroup(envelope: EnvelopeResult): THREE.Group {
   }
 
   if (planePositions.length > 0) {
-    const geom = new THREE.BufferGeometry();
+    const geom = new BufferGeometry();
     geom.setAttribute(
       'position',
-      new THREE.Float32BufferAttribute(planePositions, 3)
+      new Float32BufferAttribute(planePositions, 3)
     );
     geom.computeVertexNormals();
-    group.add(new THREE.Mesh(geom, SKY_PLANE_MAT));
+    group.add(new Mesh(geom, SKY_PLANE_MAT));
   }
 
   const edgeSegs = createLineSegments(edgePositions, SKY_EDGE_MAT);
@@ -665,19 +681,19 @@ function buildSkyPlaneGroup(envelope: EnvelopeResult): THREE.Group {
  * Build ground-level site pad and unbuilt open-space/setback margin.
  * The 6m high-rise fire lane is rendered separately as crisp MapLibre GeoJSON vector layers.
  */
-function buildSitePadGroup(envelope: EnvelopeResult): THREE.Group {
-  const group = new THREE.Group();
+function buildSitePadGroup(envelope: EnvelopeResult): Group {
+  const group = new Group();
 
   // Plot boundary surface pad (soft landscaped open-space green)
   const plotShape = ringToThreeShape(envelope.plotLocal);
-  const plotGeom = new THREE.ShapeGeometry(plotShape);
+  const plotGeom = new ShapeGeometry(plotShape);
   plotGeom.translate(0, 0, 0.12);
-  group.add(new THREE.Mesh(plotGeom, SITE_PLOT_MAT));
+  group.add(new Mesh(plotGeom, SITE_PLOT_MAT));
 
   // Buildable ground footprint pad inside setbacks (merged into 1 Mesh)
-  const buildableGeoms: THREE.BufferGeometry[] = [];
+  const buildableGeoms: BufferGeometry[] = [];
   for (const poly of envelope.groundBuildable) {
-    const bGeom = new THREE.ShapeGeometry(ringToThreeShape(poly));
+    const bGeom = new ShapeGeometry(ringToThreeShape(poly));
     bGeom.translate(0, 0, 0.18);
     buildableGeoms.push(bGeom);
   }
@@ -701,8 +717,8 @@ function buildConceptGroup(
   concept: ConceptDesign,
   spec: BuildingTypeSpec,
   planMode = false
-): THREE.Group {
-  const group = new THREE.Group();
+): Group {
+  const group = new Group();
   if (concept.floors.length === 0) return group;
 
   const hex = DESIGN_FACADE_HEX[concept.id] ?? spec.accentHex;
@@ -710,12 +726,12 @@ function buildConceptGroup(
 
   // Zero-parallax Plan Mode: flat 2D ground-plane footprint fill + crisp outline.
   if (planMode) {
-    const fillGeoms: THREE.BufferGeometry[] = [];
-    const ribbonGeoms: THREE.BufferGeometry[] = [];
+    const fillGeoms: BufferGeometry[] = [];
+    const ribbonGeoms: BufferGeometry[] = [];
     const linePositions: number[] = [];
 
     for (const poly of concept.floors[0].polygons) {
-      const fillGeom = new THREE.ShapeGeometry(ringToThreeShape(ensureCCW(poly)));
+      const fillGeom = new ShapeGeometry(ringToThreeShape(ensureCCW(poly)));
       fillGeom.translate(0, 0, 0.32);
       fillGeoms.push(fillGeom);
 
@@ -734,8 +750,8 @@ function buildConceptGroup(
     return group;
   }
 
-  const massingGeoms: THREE.BufferGeometry[] = [];
-  const footprintRibbonGeoms: THREE.BufferGeometry[] = [];
+  const massingGeoms: BufferGeometry[] = [];
+  const footprintRibbonGeoms: BufferGeometry[] = [];
 
   const footprintLinePositions: number[] = [];
   const edgeLinePositions: number[] = [];
@@ -771,7 +787,7 @@ function buildConceptGroup(
       const shape = ringToThreeShape(ccwPoly);
 
       // Glazed / facade floor volume
-      const bodyGeom = new THREE.ExtrudeGeometry(shape, {
+      const bodyGeom = new ExtrudeGeometry(shape, {
         depth: glazingHeight,
         bevelEnabled: false,
         curveSegments: 1,
@@ -792,7 +808,7 @@ function buildConceptGroup(
       const slabDepth = isTopFloor
         ? Math.max(0.05, slabThickness - PARAPET_RIM_H)
         : slabThickness;
-      const slabGeom = new THREE.ExtrudeGeometry(shape, {
+      const slabGeom = new ExtrudeGeometry(shape, {
         depth: slabDepth,
         bevelEnabled: false,
         curveSegments: 1,
@@ -818,7 +834,7 @@ function buildConceptGroup(
           for (const hole of innerCutouts) {
             parapetShape.holes.push(ringToThreeShape(ensureCCW(hole)));
           }
-          const parapetGeom = new THREE.ExtrudeGeometry(parapetShape, {
+          const parapetGeom = new ExtrudeGeometry(parapetShape, {
             depth: PARAPET_RIM_H,
             bevelEnabled: false,
             curveSegments: 1,
@@ -826,7 +842,7 @@ function buildConceptGroup(
           parapetGeom.translate(0, 0, rimBase);
           massingGeoms.push(stampVertexColor(parapetGeom, designMats.facadeColor));
         } else {
-          const capRimGeom = new THREE.ExtrudeGeometry(shape, {
+          const capRimGeom = new ExtrudeGeometry(shape, {
             depth: PARAPET_RIM_H,
             bevelEnabled: false,
             curveSegments: 1,
@@ -847,7 +863,7 @@ function buildConceptGroup(
   const massingMesh = mergeAndCreateMesh(massingGeoms, CONCEPT_MASSING_MAT);
   if (massingMesh) group.add(massingMesh);
 
-  const lineGroups: Array<THREE.LineSegments | null> = [
+  const lineGroups: Array<LineSegments | null> = [
     createLineSegments(footprintLinePositions, CONCEPT_FOOTPRINT_LINE_MAT),
     createLineSegments(louverLinePositions, CONCEPT_LOUVER_LINE_MAT),
     createLineSegments(edgeLinePositions, CONCEPT_EDGE_LINE_MAT),
@@ -859,7 +875,7 @@ function buildConceptGroup(
   return group;
 }
 
-function clearGroup(root: THREE.Group): void {
+function clearGroup(root: Group): void {
   while (root.children.length > 0) {
     const child = root.children[0];
     root.remove(child);
@@ -867,7 +883,7 @@ function clearGroup(root: THREE.Group): void {
       const anyObj = obj as {
         isMesh?: boolean;
         isLine?: boolean;
-        geometry?: THREE.BufferGeometry;
+        geometry?: BufferGeometry;
       };
       if ((anyObj.isMesh || anyObj.isLine) && anyObj.geometry) {
         anyObj.geometry.dispose();
@@ -882,7 +898,7 @@ function clearGroup(root: THREE.Group): void {
  * crisp 6m high-rise fire-lane vector layers cleanly on top of the pad.
  */
 export function populateSitePadScene(
-  root: THREE.Group,
+  root: Group,
   envelope: EnvelopeResult,
   showSetbackLines: boolean
 ): void {
@@ -897,7 +913,7 @@ export function populateSitePadScene(
  * (rendered above ground vector overlays).
  */
 export function populateThreeStructuresScene(
-  root: THREE.Group,
+  root: Group,
   envelope: EnvelopeResult,
   concept: ConceptDesign | null,
   spec: BuildingTypeSpec,
@@ -922,42 +938,6 @@ export function populateThreeStructuresScene(
   }
   // The 2:1 inclined sky plane is a vertical-section feature and reads as
   // perspective confusion in flat top plan view — skip it in Plan Mode.
-  if (visibility.showSkyPlane && !planMode) {
-    root.add(buildSkyPlaneGroup(envelope));
-  }
-}
-
-/**
- * Rebuild the entire Three.js scene content into a single root group.
- */
-export function populateThreeScene(
-  root: THREE.Group,
-  envelope: EnvelopeResult,
-  concept: ConceptDesign | null,
-  spec: BuildingTypeSpec,
-  visibility: SceneLayerVisibility,
-  planMode = false
-): void {
-  clearGroup(root);
-
-  const showingConcept = Boolean(visibility.showConcept && concept);
-
-  if (visibility.showSetbackLines) {
-    root.add(buildSitePadGroup(envelope));
-  }
-  if (showingConcept && concept) {
-    root.add(buildConceptGroup(concept, spec, planMode));
-  }
-  if (visibility.showEnvelope) {
-    root.add(
-      buildEnvelopeGroup(
-        envelope,
-        showingConcept ? concept : null,
-        showingConcept,
-        planMode
-      )
-    );
-  }
   if (visibility.showSkyPlane && !planMode) {
     root.add(buildSkyPlaneGroup(envelope));
   }

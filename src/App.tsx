@@ -1,4 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { ControlPanel } from './components/ControlPanel';
 import { InspectorPanel } from './components/InspectorPanel';
 import { TopBar } from './components/TopBar';
@@ -21,12 +29,15 @@ import type {
   PlotInput,
   ZoningRulesResult,
 } from './engine/types';
-import {
-  BangkokMap3D,
-  type InteractionMode,
-  type ViewportDisplayMode,
+import type {
+  InteractionMode,
+  ViewportDisplayMode,
 } from './map/BangkokMap3D';
 import type { SceneLayerVisibility } from './map/threeEnvelope';
+
+const BangkokMap3D = lazy(() =>
+  import('./map/BangkokMap3D').then((m) => ({ default: m.BangkokMap3D }))
+);
 
 const MAX_HISTORY = 50;
 
@@ -596,28 +607,36 @@ export const App: React.FC = () => {
             onToggleClearSite={handleToggleClearSite}
           />
         )}
-        <BangkokMap3D
-          plot={plot}
-          envelope={envelope}
-          concepts={concepts}
-          activeConcept={activeConcept}
-          viewportDisplay={viewportDisplay}
-          visibility={visibility}
-          clearExistingBuildings={clearExistingBuildings}
-          selfIntersecting={selfIntersecting}
-          mode={mode}
-          flyToSignal={flyToSignal}
-          onSelectViewportDisplay={handleSelectViewportDisplay}
-          onChangeMode={setMode}
-          onCommitHistorySnapshot={pushHistorySnapshot}
-          onUpdateCoordinates={handleUpdateCoordinates}
-          onInsertVertex={handleInsertVertex}
-          onDeleteVertex={handleDeleteVertex}
-          onTranslatePlot={handleTranslatePlot}
-          onToggleRoadEdge={handleToggleRoadEdge}
-          onFinishDraw={handleFinishDraw}
-          layoutKey={`${leftPanelOpen ? 1 : 0}-${rightPanelOpen ? 1 : 0}`}
-        />
+        <Suspense
+          fallback={
+            <div className="map-wrapper map-loading-fallback">
+              Loading 3D Bangkok Zone ย.9 site map…
+            </div>
+          }
+        >
+          <BangkokMap3D
+            plot={plot}
+            envelope={envelope}
+            concepts={concepts}
+            activeConcept={activeConcept}
+            viewportDisplay={viewportDisplay}
+            visibility={visibility}
+            clearExistingBuildings={clearExistingBuildings}
+            selfIntersecting={selfIntersecting}
+            mode={mode}
+            flyToSignal={flyToSignal}
+            onSelectViewportDisplay={handleSelectViewportDisplay}
+            onChangeMode={setMode}
+            onCommitHistorySnapshot={pushHistorySnapshot}
+            onUpdateCoordinates={handleUpdateCoordinates}
+            onInsertVertex={handleInsertVertex}
+            onDeleteVertex={handleDeleteVertex}
+            onTranslatePlot={handleTranslatePlot}
+            onToggleRoadEdge={handleToggleRoadEdge}
+            onFinishDraw={handleFinishDraw}
+            layoutKey={`${leftPanelOpen ? 1 : 0}-${rightPanelOpen ? 1 : 0}`}
+          />
+        </Suspense>
         {rightPanelOpen && (
           <InspectorPanel
             plot={plot}

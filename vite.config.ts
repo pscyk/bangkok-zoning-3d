@@ -6,13 +6,5 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          three: ['three'],
-          'maplibre-gl': ['maplibre-gl'],
-        },
-      },
-    },
   },
 });
